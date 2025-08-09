@@ -1,0 +1,1 @@
+- I can generate a .next foler. But I don't know how to delopy to my gcp machine.
