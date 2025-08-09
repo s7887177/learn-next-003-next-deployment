@@ -1,4 +1,20 @@
 source "$(dirname "$0")/util.sh"
+source "$(dirname "$0")/deployment/config.sh"
+
+
+# ensure git init
+if [ ! -d .git ]; then
+    git init
+    git branch -M main
+fi
+
+# ensure gh repo created
+GIT_REPO_URL=$(git config --get remote.origin.url)
+if [[ -z $GIT_REPO_URL ]]; then
+    gh repo create --public --source=. --remote=origin $GIT_REPO_NAME
+    GIT_REPO_URL=$(git config --get remote.origin.url)
+fi
+
 mkdir -p artifacts
 
 if [ ! -f artifacts/id_rsa.pub ]; then
@@ -44,5 +60,10 @@ if ! ssh -o BatchMode=yes -i artifacts/id_rsa $USER@$natIP exit; then
 fi
 echo "SSH connection successful."
 
-ssh -i artifacts/id_rsa "$USER@$natIP" git 
+echo "WORKING_DIR=$GIT_REPO_NAME" > ./artifacts/.env
+echo "GIT_REPO_URL=$GIT_REPO_URL" >> ./artifacts/.env
+scp -i artifacts/id_rsa ./artifacts/.env "$USER@$natIP:~"
+scp -i artifacts/id_rsa ./bin/deployment/run.sh "$USER@$natIP:~"
+
+ssh -i artifacts/id_rsa "$USER@$natIP" ./run.sh
 
